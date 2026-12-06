@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title></title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--pn:#fff;--fg:#14202b;--mut:#566474;--line:#d3dae1;--sky:#f4f8fb;--road:#4b5563;--wh:#2563eb;--bd:#4f46e5;--sp:#d97706;--bad:#dc2626;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e141b;--pn:#151d27;--fg:#e6ebf0;--mut:#93a1b0;--line:#2a3644;--sky:#101a26;--road:#6b7a8a;--wh:#60a5fa;--bd:#818cf8;--sp:#fbbf24;--bad:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e141b;--pn:#151d27;--fg:#e6ebf0;--mut:#93a1b0;--line:#2a3644;--sky:#101a26;--road:#6b7a8a;--wh:#60a5fa;--bd:#818cf8;--sp:#fbbf24;--bad:#f87171;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:960px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:.2em 0 .3em}
+h2{font-size:1.3rem;font-weight:800;margin:1.8em 0 .5em}
+p{margin:.4em 0;max-width:70ch}.mut{color:var(--mut)}
+.sim{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:12px;margin:16px 0}
+canvas{width:100%;display:block;border-radius:10px;background:var(--sky)}
+.lg{font-size:.85rem;color:var(--mut);margin:8px 0 4px}.lg i{display:inline-block;width:18px;height:4px;border-radius:2px;margin:0 5px 2px 12px}.lg i:first-child{margin-left:0}
+.ctl{display:grid;gap:4px 18px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:12px}
+label{display:block;font-size:.9rem}label b{float:right;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--bd)}
+select,button{font:inherit;font-size:.9rem;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:var(--pn);color:var(--fg);cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;align-items:center}
+.m{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-top:10px}
+.m div{background:var(--bg);border-radius:9px;padding:7px 10px}.m small{display:block;color:var(--mut);font-size:.78rem}.m strong{font-size:1.1rem}
+.v{border-left:4px solid var(--bd);padding:8px 12px;background:var(--bg);border-radius:0 9px 9px 0;margin-top:10px}
+dl{display:grid;gap:14px;margin:0}
+dt{font-weight:800;display:flex;align-items:center;gap:8px}dt i{width:14px;height:14px;border-radius:4px;flex:none}
+dd{margin:2px 0 0 22px;max-width:68ch}
+table{border-collapse:collapse;font-size:.92rem;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+pre{background:var(--pn);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto;font-size:.88rem}
+.sc{overflow-x:auto}
+</style></head><body><main>
+<p class="mut">Модель одного колеса: кузов тисне на пружину, пружина спирається на колесо, а амортизатор гасить коливання.</p>
+
+<section class="sim">
+<canvas id="sc"></canvas>
+<p class="lg"><i style="background:var(--road)"></i>дорога<i style="background:var(--wh)"></i>колесо<i style="background:var(--bd)"></i>кузов</p>
+<canvas id="ch"></canvas>
+<div class="bar">
+<select id="obs" aria-label="Перешкода"><option value="curb">Бордюр</option><option value="bump">Лежачий поліцейський</option><option value="hole">Яма</option></select>
+<label style="flex:1;min-width:170px">Висота / глибина <b id="Ho"></b><input id="h" type="range" min="2" max="25" step="1" value="12"></label>
+<select id="ts" aria-label="Швидкість відтворення"><option value="1">Реальний час</option><option value="0.5">Сповільнення ×2</option><option value="0.25" selected>Сповільнення ×4</option><option value="0.1">Сповільнення ×10</option></select>
+<button id="rp">Повторити</button>
+</div>
+<div class="bar"><span class="mut">Налаштування:</span>
+<button data-k="22" data-c="2200">Комфорт</button><button data-k="45" data-c="4200">Спорт</button><button data-k="25" data-c="150">Зношений амортизатор</button><button data-k="25" data-c="7500">Надто жорсткий амортизатор</button></div>
+<div class="ctl">
+<label>Маса автомобіля <b id="Mo"></b><input id="M" type="range" min="800" max="3000" step="50" value="1500"></label>
+<label>Жорсткість пружини k <b id="Ko"></b><input id="k" type="range" min="10" max="80" step="1" value="25"></label>
+<label>Опір амортизатора c <b id="Co"></b><input id="c" type="range" min="0" max="8000" step="50" value="2000"></label>
+<label>Швидкість <b id="Vo"></b><input id="v" type="range" min="5" max="90" step="5" value="30"></label>
+</div>
+<div class="m">
+<div><small>Власна частота</small><strong id="fn"></strong></div>
+<div><small>Коефіцієнт гасіння ζ</small><strong id="zt"></strong></div>
+<div><small>Пік прискорення кузова</small><strong id="pk">0</strong></div>
+<div><small>Макс. хід підвіски</small><strong id="tr">0</strong></div>
+<div><small>Потужність амортизатора</small><strong id="pw">0</strong></div>
+<div><small>Перетворено на тепло</small><strong id="en">0</strong></div>
+</div>
+<div class="v" id="vd"></div>
+<p class="mut" id="wn" style="font-size:.85rem;margin-top:8px"></p>
+</section>
+
+<h2>Фізична модель та формули</h2>
+<ul style="padding-left:18px;max-width:68ch;margin:0">
+<li><b>Закон Гука (пружність пружини):</b> F<sub>пруж</sub> = k · Δx. Пружина накопичує потенціальну енергію E<sub>п</sub> = k(Δx)² / 2 і повертає її кузову, спричиняючи коливання.</li>
+<li><b>Сила опору середовища (амортизатор):</b> F<sub>оп</sub> = c · v. Перетворює механічну енергію коливань у внутрішню енергію (нагрівання мастила).</li>
+<li><b>Період та власна частота коливань:</b> T = 2π·√(m/k), звідки частота ν = 1/T = √(k/m) / (2π). Чим більша маса кузова m, тим менша частота (хід плавніший).</li>
+<li><b>Імпульс сили при наїзді на перешкоду:</b> F · Δt = Δp. Чим вища швидкість авто, тим менший час взаємодії Δt і тим більша сила удару.</li>
+</ul>
+
+<h2>Коефіцієнт гасіння коливань ζ</h2>
+<p>Безрозмірна величина <b>ζ = c / (2·√(k·m))</b> (відношення коефіцієнта згасання до власної циклічної частоти ω<sub>0</sub> = √(k/m)), яка визначає характер затухання вільних коливань:</p>
+<div class="sc"><table>
+<tr><th>Значення ζ</th><th>Фізичний режим коливань</th><th>Поведінка автомобіля</th></tr>
+<tr><td>ζ &lt; 0,2</td><td>Слабке затухання (недодемпфована система)</td><td>Багато затухаючих коливань, авто «пливе» й довго заспокоюється</td></tr>
+<tr><td>0,2 – 0,5</td><td>Оптимальне затухання</td><td>1–2 коливання: баланс плавності ходу й керованості</td></tr>
+<tr><td>0,5 – 0,8</td><td>Посилене затухання (спортивне)</td><td>Коливання гасяться миттєво, але підвіска жорсткіша</td></tr>
+<tr><td>ζ &gt; 0,8</td><td>Наближення до критичного (ζ ≥ 1)</td><td>Коливання відсутні, удари від дороги передаються прямо на кузов</td></tr>
+</table></div>
+
+<h2>Математичний опис руху (Другий закон Ньютона)</h2>
+<pre>Кузов (підресорена маса mₛ): mₛ·aₛ = −k·(xₛ − xᵤ) − c·(vₛ − vᵤ)
+Колесо (непідресорена маса mᵤ): mᵤ·aᵤ = k·(xₛ − xᵤ) + c·(vₛ − vᵤ) − kₜ·(xᵤ − x_дороги)
+Миттєва потужність тертя: P = F_оп · Δv = c·(vₛ − vᵤ)²  (перехід механічної енергії в тепло Q)</pre>
+<p class="mut" style="font-size:.88rem">Модель «чверть автомобіля» розраховується методом чисельного інтегрування (крок Δt = 0,5 мс) на основі другого закону Ньютона у проєкції на вертикальну вісь. Хід підвіски обмежений буфером ±12 см.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),G=9.81,MU=40,KT=2e5,X0=4,L=0.12;
+const sc=$("sc"),ch=$("ch"),cx=sc.getContext("2d"),cc=ch.getContext("2d");
+let P,S,C={},W,H,s,EX=1.8,HH=.12;
+function readC(){const g=getComputedStyle(document.documentElement);["fg","mut","line","road","wh","bd","sp","bad"].forEach(n=>C[n]=g.getPropertyValue("--"+n).trim())}
+readC();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",readC);
+const sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+function prof(x){const o=$("obs").value;
+ if(o==="curb")return HH*(sm((x-X0)/.06)-sm((x-X0-2.5)/.06));
+ if(o==="bump")return x>X0&&x<X0+1.6?HH*Math.sin(Math.PI*(x-X0)/1.6):0;
+ return -HH*(sm((x-X0)/.06)-sm((x-X0-.7)/.06))}
+const END={curb:X0+2.6,bump:X0+1.6,hole:X0+.8};
+function par(){const M=+$("M").value,k=$("k").value*1000,c=+$("c").value,v=$("v").value/3.6,ms=M/4-MU;
+ return{M,k,c,v,ms,wc:Math.sqrt(k/ms),crit:2*Math.sqrt(k*ms)}}
+function reset(){S={t:0,X:0,zs:0,zu:0,vs:0,vu:0,pk:0,tr:0,E:0,heat:0,pw:0,hit:0,hist:[],wait:0,zr:0}}
+function step(dt){const p=P,zr=prof(S.X),d=S.zs-S.zu,dv=S.vs-S.vu;let Fb=0;
+ if(d>L)Fb=3e5*(d-L);else if(d<-L)Fb=3e5*(d+L);
+ const F=p.k*d+p.c*dv+Fb,as=-F/p.ms,au=(F-KT*(S.zu-zr))/MU;
+ S.vs+=as*dt;S.vu+=au*dt;S.zs+=S.vs*dt;S.zu+=S.vu*dt;S.X+=p.v*dt;S.t+=dt;S.zr=zr;
+ const pw=p.c*dv*dv;S.pw=pw;S.E+=pw*dt;S.heat=S.heat*Math.exp(-dt/.7)+pw*dt;
+ S.pk=Math.max(S.pk,Math.abs(as)/G);S.tr=Math.max(S.tr,Math.abs(d));
+ if(Math.abs(d)>L){S.hit=1}}
+const V=[[.1,"Майже без гасіння: пружина гойдає кузов багато разів, як батут."],[.2,"Недодемпфована підвіска: кілька коливань після перешкоди, авто «хитає» й воно довго заспокоюється."],[.5,"Оптимальне гасіння: 1–2 коливання, і кузов спокійний."],[.8,"Жорстке (спортивне) гасіння: коливання зникають майже одразу, але удари від дороги сильніше відчуваються в салоні."],[99,"Надто жорсткий амортизатор: колесо майже не встигає рухатися, підвіска працює як жорстка балка."]];
+function stat(){const z=P.c/P.crit,f=P.wc/6.2832;
+ $("Mo").textContent=P.M+" кг";$("Ho").textContent=$("h").value+" см";$("Ko").textContent=$("k").value+" кН/м";$("Co").textContent=P.c+" Н·с/м";$("Vo").textContent=$("v").value+" км/год";
+ $("fn").textContent=f.toFixed(2)+" Гц";$("zt").textContent=z.toFixed(2);
+ $("vd").textContent=V.find(r=>z<r[0])[1]+" Власна частота "+f.toFixed(1)+" Гц"+(f<1?" — дуже м’яко, можливе «заколисування».":f>2?" — жорстко.":" — комфортний діапазон.");
+ $("vd").style.borderColor=z<.2||z>.8?C.bad:C.bd}
+function restart(){P=par();HH=$("h").value/100;EX=Math.max(1,Math.min(1.8,.216/HH));reset();stat()}
+function size(){const r=devicePixelRatio||1;W=sc.clientWidth;s=Math.min(W/2.4,230);H=Math.round(s*1.55+50);
+ sc.width=W*r;sc.height=H*r;sc.style.height=H+"px";cx.setTransform(r,0,0,r,0,0);
+ const w=ch.clientWidth;ch.width=w*r;ch.height=170*r;ch.style.height="170px";cc.setTransform(r,0,0,r,0,0)}
+function zig(x,y1,y2,n,a){const d=y2-y1,e=d*.1;cx.beginPath();cx.moveTo(x,y1);cx.lineTo(x,y1+e);
+ for(let i=0;i<n*2;i++)cx.lineTo(x+(i%2?a:-a),y1+e+(d-2*e)*(i+.5)/(n*2));cx.lineTo(x,y2-e);cx.lineTo(x,y2);cx.stroke()}
+function draw(){const wx=s*.95,gy=H-34,Y=m=>gy-m*s,fs=Math.max(11,s*.055);
+ cx.clearRect(0,0,W,H);
+ cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W;x+=3)cx.lineTo(x,gy-prof(S.X+(x-wx)/s)*EX*s);cx.lineTo(W,H);cx.closePath();cx.fillStyle=C.road;cx.fill();
+ cx.strokeStyle=C.mut;cx.lineWidth=2;for(let m=-Math.floor(wx/s)-1;m<W/s+1;m+=.5){const x=wx+(Math.round(S.X*2)/2+m-S.X)*s;cx.beginPath();cx.moveTo(x,H-12);cx.lineTo(x+s*.12,H-12);cx.stroke()}
+ const hy=Y(.3+S.zu*EX),R=.3*s,cy=.43+S.zu*EX,bb=.78+S.zs*EX;
+ cx.fillStyle="#1f2933";cx.strokeStyle=C.mut;cx.lineWidth=1.5;cx.beginPath();cx.arc(wx,hy,R,0,7);cx.fill();cx.stroke();
+ cx.fillStyle="#9aa3ad";cx.beginPath();cx.arc(wx,hy,R*.62,0,7);cx.fill();
+ cx.strokeStyle="#4b5563";cx.lineWidth=3;for(let i=0;i<5;i++){const a=S.X/.3+i*1.2566;cx.beginPath();cx.moveTo(wx,hy);cx.lineTo(wx+Math.cos(a)*R*.6,hy+Math.sin(a)*R*.6);cx.stroke()}
+ cx.strokeStyle=C.wh;cx.lineWidth=6;cx.beginPath();cx.moveTo(wx,hy);cx.lineTo(wx,Y(cy));cx.moveTo(wx-.24*s,Y(cy));cx.lineTo(wx+.24*s,Y(cy));cx.stroke();
+ cx.strokeStyle=C.sp;cx.lineWidth=3;zig(wx-.17*s,Y(bb),Y(cy),9,.045*s);
+ const dx=wx+.17*s,cw=Math.max(14,.09*s),t=Math.min(1,S.heat/300),col=`rgb(${59+180*t|0},${130-62*t|0},${246-178*t|0})`;
+ cx.fillStyle=col;cx.strokeStyle=C.fg;cx.lineWidth=1.5;cx.fillRect(dx-cw/2,Y(cy+.3),cw,.3*s);cx.strokeRect(dx-cw/2,Y(cy+.3),cw,.3*s);
+ const re=Math.max(cy+.02,Math.min(cy+.28,bb-.22));
+ cx.fillStyle=C.fg;cx.fillRect(dx-2.5,Y(bb),5,(bb-re)*s);cx.fillRect(dx-cw/2+2,Y(re)-3,cw-4,6);
+ cx.fillStyle=C.bd;cx.globalAlpha=.92;cx.fillRect(wx-.45*s,Y(bb+.22),.9*s,.22*s);cx.globalAlpha=1;
+ cx.fillStyle="#fff";cx.font=`600 ${fs}px Onest,system-ui`;cx.textAlign="center";cx.textBaseline="middle";cx.fillText("Кузов · "+Math.round(P.ms)+" кг",wx,Y(bb+.11));
+ cx.fillStyle=C.fg;cx.textAlign="right";cx.fillText("Пружина",wx-.23*s,Y(bb-.17));
+ cx.textAlign="left";cx.fillText("Амортизатор",dx+cw/2+6,Y(cy+.08));cx.fillText("Шина",wx+R+8,hy);
+ cx.fillText("v = "+$("v").value+" км/год",8,16);
+ if(S.hit){cx.fillStyle=C.bad;cx.fillText("Пробій підвіски: удар об буфер!",8,16+fs*1.4)}}
+function drawCh(){const w=ch.clientWidth,h=170,Lf=48,T=8,B=6,pw=w-Lf-6,ph=h-T-B,y0=T+ph/2,R=Math.max(.14,$("h").value*.0115);
+ cc.clearRect(0,0,w,h);cc.font="11px Onest,system-ui";cc.textBaseline="middle";cc.lineWidth=1;
+ for(const v of[-R*.7,0,R*.7]){const y=y0-v/R*ph/2;cc.strokeStyle=C.line;cc.beginPath();cc.moveTo(Lf,y);cc.lineTo(w-6,y);cc.stroke();cc.fillStyle=C.mut;cc.fillText(Math.round(v*1000)+" мм",2,y)}
+ const t0=S.t-3,ser=(i,c,lw)=>{cc.beginPath();cc.strokeStyle=c;cc.lineWidth=lw;let f=1;for(const r of S.hist){const x=Lf+(r[0]-t0)/3*pw,y=y0-Math.max(-R,Math.min(R,r[i]))/R*ph/2;f?(cc.moveTo(x,y),f=0):cc.lineTo(x,y)}cc.stroke()};
+ ser(3,C.road,2);ser(2,C.wh,1.5);ser(1,C.bd,2.5)}
+let last=0;
+function frame(ts){const dr=Math.min(.05,(ts-last)/1e3||0);last=ts;
+ if(S.wait>0){S.wait-=dr;if(S.wait<=0)reset()}
+ else{const sim=dr*$("ts").value,n=Math.max(1,Math.ceil(sim/5e-4));for(let i=0;i<n;i++)step(sim/n);
+  S.hist.push([S.t,S.zs,S.zu,S.zr]);while(S.hist.length&&S.t-S.hist[0][0]>3.2)S.hist.shift();
+  if(S.X>END[$("obs").value]+P.v*2)S.wait=1.2}
+ draw();drawCh();
+ $("pk").textContent=S.pk.toFixed(2)+" g";$("tr").textContent=Math.round(S.tr*1e3)+" мм";$("pw").textContent=Math.round(S.pw)+" Вт";$("en").textContent=Math.round(S.E)+" Дж";
+ $("wn").textContent=S.hit?"Підвіска вичерпала хід і вдарила об обмежувач: пружина надто м’яка або перешкода завелика для цієї швидкості.":"";
+ requestAnimationFrame(frame)}
+const DH={curb:12,bump:8,hole:10};
+["M","k","c","v","h","obs"].forEach(i=>$(i).addEventListener("input",restart));
+$("obs").addEventListener("change",()=>{$("h").value=DH[$("obs").value];restart()});$("rp").onclick=restart;
+document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{$("k").value=b.dataset.k;$("c").value=b.dataset.c;restart()});
+addEventListener("resize",size);size();restart();requestAnimationFrame(frame);
+</script></body></html>
